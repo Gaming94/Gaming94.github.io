@@ -10,7 +10,8 @@
     quality: $('quality'), qualityValue: $('quality-value'),
     qualityField: $('quality-field'), resize: $('resize'),
     settingHelp: $('setting-help'), avif: $('avif-option'), avifBadge: $('avif-badge'),
-    format: $('format-fieldset')
+    format: $('format-fieldset'), modes: $('studio-modes'), aiNote: $('ai-note'),
+    converterTitle: $('converter-title'), settingsHeading: $('settings-heading'), resultsHeading: $('results-heading')
   };
   const outputTypes = {
     'image/webp': { ext: 'webp', label: 'WebP' },
@@ -21,6 +22,11 @@
   const inputTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif']);
   const maxFiles = 100;
   const maxPixels = 45_000_000;
+  const maxAiPixels = 20_000_000;
+  let mode = 'convert';
+  let aiModule = null;
+  const isRemoval = () => mode === 'remove';
+  const actionLabel = () => isRemoval() ? '배경 제거' : '변환';
   let nextId = 0;
   let items = [];
   let busy = false;
@@ -36,7 +42,7 @@
   function formatLabel(mime) { return outputTypes[mime]?.label || '이미지'; }
   function currentMime() { return document.querySelector('input[name="output-format"]:checked').value; }
   function itemOutputName(originalName, mime, used) {
-    const base = originalName.replace(/\.[^.]+$/, '') || 'image';
+    const base = (originalName.replace(/\.[^.]+$/, '') || 'image') + (isRemoval() ? '_nobg' : '');
     const ext = outputTypes[mime].ext;
     let name = `${base}.${ext}`;
     let suffix = 2;
@@ -123,7 +129,7 @@
     } else if (item.state === 'error') {
       state.textContent = item.error;
     } else {
-      state.textContent = item.state === 'working' ? '변환 중…' : '변환 대기';
+      state.textContent = item.state === 'working' ? `${actionLabel()} 중…` : `${actionLabel()} 대기`;
     }
     info.append(title, meta, state);
 
@@ -147,6 +153,22 @@
     remove.addEventListener('click', () => removeItem(item.id));
     actions.append(remove);
     row.append(thumbnail, info, actions);
+    if (isRemoval() && item.state === 'done') {
+      const comparison = document.createElement('div');
+      comparison.className = 'ai-comparison';
+      for (const [label, url] of [['원본', item.previewUrl], ['배경 제거 결과', item.resultUrl]]) {
+        const figure = document.createElement('figure');
+        const picture = document.createElement('img');
+        picture.src = url;
+        picture.alt = label + ': ' + item.file.name;
+        picture.loading = 'lazy';
+        const caption = document.createElement('figcaption');
+        caption.textContent = label;
+        figure.append(picture, caption);
+        comparison.append(figure);
+      }
+      row.append(comparison);
+    }
     return row;
   }
   function render() {
@@ -159,21 +181,23 @@
     refs.footer.hidden = items.length === 0;
     refs.zip.disabled = busy || complete.length === 0;
     refs.convert.disabled = busy || items.length === 0;
-    refs.convert.textContent = busy ? '이미지 변환 중…' : items.length ? `${items.length}개 이미지 변환하기 →` : '이미지를 먼저 추가해 주세요';
+    const retry = isRemoval() && items.some(item => item.state === 'error');
+    refs.convert.textContent = busy ? `이미지 ${actionLabel()} 처리 중…` : items.length ? retry ? '미완료 이미지 다시 처리하기 →' : `${items.length}개 이미지 ${actionLabel()}하기 →` : '이미지를 먼저 추가해 주세요';
+    refs.modes.disabled = busy;
     refs.input.disabled = busy;
     refs.quality.disabled = busy || currentMime() === 'image/png';
     refs.resize.disabled = busy;
     refs.format.disabled = busy;
     document.querySelectorAll('input[name="output-format"]').forEach((input) => {
-      input.disabled = busy || (input.value === 'image/avif' && refs.avif.dataset.supported !== 'yes');
+      input.disabled = busy || (isRemoval() && !['image/webp', 'image/png'].includes(input.value)) || (input.value === 'image/avif' && refs.avif.dataset.supported !== 'yes');
     });
     if (complete.length) {
       const before = complete.reduce((n, item) => n + item.file.size, 0);
       const after = complete.reduce((n, item) => n + item.blob.size, 0);
       const pct = Math.abs(Math.round((1 - after / before) * 100));
-      refs.summary.textContent = `${complete.length}개 변환 완료 · ${formatBytes(before)} → ${formatBytes(after)} (${pct}% ${after <= before ? '절감' : '증가'})`;
+      refs.summary.textContent = `${complete.length}개 ${actionLabel()} 완료 · ${formatBytes(before)} → ${formatBytes(after)} (${pct}% ${after <= before ? '절감' : '증가'})`;
     } else {
-      refs.summary.textContent = '파일을 변환하면 크기 비교와 일괄 다운로드가 가능해요.';
+      refs.summary.textContent = '파일을 처리하면 크기 비교와 일괄 다운로드가 가능해요.';
     }
   }
   function updateSettingText() {
@@ -197,8 +221,8 @@
       image.src = url;
     });
   }
-  async function convertOne(item, mime, quality, scale) {
-    const image = await loadImage(item.previewUrl);
+  async function convertOne(item, mime, quality, scale, sourceUrl = item.previewUrl) {
+    const image = await loadImage(sourceUrl);
     const width = Math.max(1, Math.round(image.naturalWidth * scale));
     const height = Math.max(1, Math.round(image.naturalHeight * scale));
     if (width * height > maxPixels) throw new Error('이미지 크기가 너무 커요. 크기 옵션을 낮춰 다시 시도해 주세요.');
@@ -225,23 +249,57 @@
       canvas.height = 0;
     }
   }
+  async function removeOne(item, mime, quality, scale, label) {
+    const source = await loadImage(item.previewUrl);
+    if (source.naturalWidth * source.naturalHeight > maxAiPixels) {
+      throw new Error('AI 배경 제거는 원본 2,000만 픽셀 이하의 이미지를 지원해요. 먼저 일반 변환 모드에서 크기를 줄여 주세요.');
+    }
+    if (!aiModule) {
+      setMessage(label + ' · AI 엔진 불러오는 중…');
+      aiModule = await import('./background-removal.js');
+    }
+    const cutout = await aiModule.removeLocalBackground(item.file, message => setMessage(label + ' · ' + message));
+    const url = URL.createObjectURL(cutout);
+    try {
+      return await convertOne(item, mime, quality, scale, url);
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+  function updateMode() {
+    if (busy) return;
+    mode = document.querySelector('input[name="studio-mode"]:checked').value;
+    if (isRemoval() && !['image/webp', 'image/png'].includes(currentMime())) {
+      document.querySelector('input[name="output-format"][value="image/webp"]').checked = true;
+    }
+    refs.aiNote.hidden = !isRemoval();
+    refs.converterTitle.firstChild.textContent = isRemoval() ? 'AI 배경 제거하기 ' : '이미지 변환하기 ';
+    refs.settingsHeading.textContent = isRemoval() ? '배경 제거 설정' : '변환 설정';
+    refs.resultsHeading.textContent = isRemoval() ? '배경 제거 결과' : '변환 결과';
+    setMessage('작업 모드를 변경했어요. 원본 파일은 유지됩니다.');
+    updateSettingText();
+    resetResults();
+  }
   async function convertAll() {
     if (busy || !items.length) return;
     busy = true;
-    items.forEach(dropOutput);
+    const retry = isRemoval() && items.some(item => item.state === 'error');
+    const queue = retry ? items.filter(item => item.state !== 'done') : items;
+    queue.forEach(dropOutput);
     const mime = currentMime();
     const quality = Number(refs.quality.value) / 100;
     const scale = Number(refs.resize.value);
-    const used = new Set();
+    const used = new Set(items.filter(item => item.state === 'done').map(item => item.outputName.toLowerCase()));
     let success = 0, failed = 0;
     render();
-    for (let i = 0; i < items.length; i++) {
-      const item = items[i];
+    for (let i = 0; i < queue.length; i++) {
+      const item = queue[i];
       item.state = 'working';
-      setMessage(`${i + 1}/${items.length}개 이미지를 처리하고 있어요…`);
+      const label = `${i + 1}/${queue.length} · ${item.file.name}`;
+      setMessage(label + ' · 처리 중…');
       render();
       try {
-        const blob = await convertOne(item, mime, quality, scale);
+        const blob = isRemoval() ? await removeOne(item, mime, quality, scale, label) : await convertOne(item, mime, quality, scale);
         item.blob = blob;
         item.outputName = itemOutputName(item.file.name, mime, used);
         item.resultUrl = URL.createObjectURL(blob);
@@ -256,7 +314,7 @@
     }
     busy = false;
     render();
-    setMessage(`${success}개 변환 완료${failed ? ` · ${failed}개 실패 (실패한 파일을 확인해 주세요)` : '!'}`);
+    setMessage(`${success}개 ${actionLabel()} 완료${failed ? ` · ${failed}개 실패 (실패한 파일을 확인해 주세요)` : '!'}`);
   }
 
   // ZIP32: 저장(store) 방식으로 아카이브를 만듭니다. 추가 네트워크 요청이나 외부 라이브러리가 필요하지 않습니다.
@@ -356,7 +414,7 @@
       archiveUrl = URL.createObjectURL(zip);
       const link = document.createElement('a');
       link.href = archiveUrl;
-      link.download = 'kaor-image-studio.zip';
+      link.download = isRemoval() ? 'kaor-image-studio-nobg.zip' : 'kaor-image-studio.zip';
       document.body.append(link);
       link.click();
       link.remove();
@@ -377,7 +435,7 @@
       const supported = blob?.type === 'image/avif';
       refs.avif.dataset.supported = supported ? 'yes' : 'no';
       refs.avifBadge.textContent = supported ? '' : '미지원';
-      refs.avif.disabled = !supported;
+      refs.avif.disabled = busy || isRemoval() || !supported;
     } catch {
       refs.avif.dataset.supported = 'no';
       refs.avifBadge.textContent = '미지원';
@@ -407,6 +465,7 @@
     setMessage('');
     render();
   });
+  refs.modes.addEventListener('change', updateMode);
   refs.convert.addEventListener('click', convertAll);
   refs.zip.addEventListener('click', downloadZip);
   refs.quality.addEventListener('input', () => { updateSettingText(); resetResults(); });
