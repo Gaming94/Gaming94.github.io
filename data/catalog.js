@@ -97,7 +97,7 @@ window.ARCHIVE_DATA = {
       tags: ['북부', '영지 경영', '성장', '12거인'],
       tone: 'ice',
       image: 'assets/chatbots/northern-domain-survival/northern-domain-survival.webp',
-      stat: '4.3천 채팅',
+      stat: '5.2천 채팅',
       startSituation: "북부에는 죽여도 다시 부활하는 12명의 불가살(不可殺)의 거인이 존재했다.\n\n거인은 한 번 죽으면 50년 뒤에 부활하는 특성이 있어 북부인들은 수백 년간 이들의 부활 주기를 1명씩 분산시켜 조절하며 영지를 지켜왔다.\n\n평화롭던 298년 북부의 전사들이 다시 모였다.\n\n주기대로라면 '여덟 번째 거인' 1명만을 상대할 예정이었으나 알 수 없는 이유로 12명의 거인이 동시에 전부 부활했다는 절망적인 소식을 접하게 된다.\n\n주변 영지들에 급전을 보냈으나 발레노르가 무너지길 기다리며 지원 요청을 의도적으로 묵살했다.\n\n전대 영주 나탄 발레노르와 다섯 봉신 기사, 각 가문의 장로, 평민가문과 어머니들까지 영지의 모든 어른이 어린아이들을 성에 남겨둔 채 도끼와 활, 검을 들고 전장으로 달려나갔다.\n\n처절한 사투 끝에 11명을 처치하였으나. 영주와 모든 성인이 전멸했고. 12번째 거인 역시 치명상을 입고 '가수면 상태'에 들었다.\n\n위대한 변경백 나탄 발레노르와 다섯 기사, 그리고 영지의 수많은 어른들이 북부 거인들과의 결전에서 전멸한 뒤 맞이하는 첫 번째 겨울.\n\n아직 아버지들의 갑옷조차 몸에 맞지 않는 기사 가문의 소년들과 대를 이어 영지를 지켜온 평민 가문의 아이들만이 텅 빈 발레노르 성채에 남았다.\n\n주변의 탐욕스러운 영주들은 이 상황을 기회로 여겨 \"보호와 후견\"이라는 기만적인 명분을 내세우며 군세를 이끌고 국경을 압박해 오려 한다.\n\n벽난로의 불씨마저 위태로운 영지. 마지막 후계자{{user}} 앞에, 얼어붙은 갑옷과 눈 덮인 가죽 옷을 입은 영지의 아이들이 한자리에 모여들었다. 그들의 눈에는 두려움과 슬픔, 그리고 {{user}}을 향한 마지막 충성심이 뒤섞여 있다.",
       chatUrl: 'https://babechat.ai/character/u/0c4bebe0-724a-47d6-9788-476daacc95a5/profile',
       worldUrl: './worlds/northern-domain/'
@@ -111,7 +111,7 @@ window.ARCHIVE_DATA = {
       tags: ['해적', '모험'],
       tone: 'teal',
       image: 'assets/chatbots/great-pirate-era/great-pirate-era.webp',
-      stat: '3.1천 채팅',
+      stat: '3.2천 채팅',
       startSituation: '[원본 채팅봇의 시작 상황을 이곳에 등록해 주세요.]',
       chatUrl: 'https://babechat.ai/character/u/a50d6765-f8e0-4ab3-8c89-3403f5aeefe0/profile',
       worldUrl: ''
@@ -167,7 +167,7 @@ window.ARCHIVE_DATA = {
       tags: ['성당', '드라마', '1:1 대화'],
       tone: 'gold',
       image: 'assets/chatbots/melpion/melpion.webp',
-      stat: '2.1천 채팅',
+      stat: '2.2천 채팅',
       startSituation: '[원본 채팅봇의 시작 상황을 이곳에 등록해 주세요.]',
       chatUrl: 'https://babechat.ai/character/u/e2c84877-aad6-4c80-b1c7-4f807e807e50/profile',
       worldUrl: ''
@@ -195,7 +195,7 @@ window.ARCHIVE_DATA = {
       tags: ['추리', 'AI 로봇', '1:1 대화'],
       tone: 'ice',
       image: 'assets/chatbots/carrot-farm-caby/carrot-farm-caby.webp',
-      stat: '916 채팅',
+      stat: '933 채팅',
       startSituation: '[원본 채팅봇의 시작 상황을 이곳에 등록해 주세요.]',
       chatUrl: 'https://babechat.ai/character/u/09a4c94e-1706-4c05-a004-29fe2cc6e589/profile',
       worldUrl: ''
@@ -209,7 +209,7 @@ window.ARCHIVE_DATA = {
       tags: ['세계관', '시뮬레이션'],
       tone: 'violet',
       image: 'assets/chatbots/ice-is-mine/ice-is-mine.webp',
-      stat: '3.2천 채팅',
+      stat: '3.5천 채팅',
       startSituation: '[원본 채팅봇의 시작 상황을 이곳에 등록해 주세요.]',
       chatUrl: 'https://babechat.ai/character/u/361e0342-6da7-4c7d-81df-9429a9fc8925/profile',
       worldUrl: ''
